@@ -1,0 +1,22 @@
+service_name: "deepsearch"
+health_check:
+  url: "http://127.0.0.1:8000/health"
+  method: "GET"
+  timeout: 2
+  retry_count: 1
+process_match:
+  port: 8000
+  cmd_keyword: ""
+actions:
+  start_command: "python main.py"
+  stop_signal: "SIGKILL"
+  working_dir: "/app/deepsearch"
+thresholds:
+  cpu_percent: 99
+  memory_percent: 99
+  gpu_memory_percent: 99
+  disk_free_percent_min: 1
+  error_burst_5m: 9999
+  active_tasks_max: 0
+  busy_tolerance_per_task: 0.5
+  busy_tolerance_max: 6

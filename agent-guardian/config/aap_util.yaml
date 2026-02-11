@@ -1,0 +1,21 @@
+service_name: "aap_util"
+health_check:
+  url: "http://127.0.0.1:8080/health"
+  method: "GET"
+  timeout: 10
+  retry_count: 3
+process_match:
+  port: 8080
+  cmd_keyword: ""
+actions:
+  start_command: ""
+  stop_signal: "SIGKILL"
+  working_dir: "."
+thresholds:
+  cpu_percent: 95
+  memory_percent: 90
+  disk_free_percent_min: 5
+  error_burst_5m: 50
+  active_tasks_max: 0
+  busy_tolerance_per_task: 0.5
+  busy_tolerance_max: 6

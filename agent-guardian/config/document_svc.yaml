@@ -1,0 +1,16 @@
+service_name: "document_service"
+health_check:
+  url: "http://127.0.0.1:18080/health"
+  method: "GET"
+  timeout: 10
+  retry_count: 3
+process_match:
+  cmd_keyword: "document_service"
+actions:
+  start_command: "python document_service.py"
+  stop_signal: "SIGKILL"
+thresholds:
+  cpu_percent: 95
+  memory_percent: 90
+  disk_free_percent_min: 5
+  error_burst_5m: 50

@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1.4
+FROM python:3.9-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends procps curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements_guardian.txt
+RUN pip install --no-cache-dir -r /app/requirements_guardian.txt
+
+COPY src /app/src
+COPY config_docker /app/config_docker
+
+COPY --from=deepsearch / /app/deepsearch
+
+RUN if [ -f /app/deepsearch/requirements.txt ]; then pip install --no-cache-dir -r /app/deepsearch/requirements.txt; else echo "missing /app/deepsearch/requirements.txt" && exit 1; fi
+
+COPY run_guardian_deepsearch_local.sh /app/run_guardian_deepsearch_local.sh
+RUN chmod +x /app/run_guardian_deepsearch_local.sh
+
+ENV AG_CONFIG_DIR=/app/config_docker
+ENV AG_EVIDENCE_DIR=/tmp/evidence
+
+CMD ["/app/run_guardian_deepsearch_local.sh"]

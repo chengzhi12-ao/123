@@ -1,0 +1,169 @@
+FROM python:3.9-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends procps curl && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+RUN pip install --no-cache-dir -r /app/requirements.txt && pip install --no-cache-dir pytest pytest-timeout
+
+COPY src /app/src
+COPY tests /app/tests
+
+RUN mkdir -p /app/config_test
+
+RUN cat > /app/config_test/global.yaml <<'YAML'
+guardian:
+  log_level: INFO
+  grace_period_seconds: 1
+  http_timeout_seconds: 2
+  cooldown_seconds: 1
+  check_interval_seconds: 5
+notifier:
+  sqs:
+    enabled: false
+    queue_url: ""
+    region: ""
+metrics:
+  cloudwatch:
+    enabled: false
+    namespace: "MyClusterHealth"
+    metric_name: "ServerBadStatus"
+    region: ""
+YAML
+
+RUN cat > /app/config_test/svc1.yaml <<'YAML'
+service_name: "svc1"
+health_check:
+  url: "http://127.0.0.1:8001/health"
+  method: "GET"
+  timeout: 2
+  retry_count: 1
+process_match:
+  port: 8001
+  cmd_keyword: "mock_service"
+actions:
+  start_command: "SERVICE_NAME=svc1 python tests/mock_service.py --name svc1 --port 8001"
+  stop_signal: "SIGKILL"
+thresholds:
+  cpu_percent: 99
+  memory_percent: 99
+  gpu_memory_percent: 99
+  disk_free_percent_min: 1
+  error_burst_5m: 9999
+  active_tasks_max: 100
+  busy_tolerance_per_task: 0.5
+  busy_tolerance_max: 6
+YAML
+
+RUN cat > /app/config_test/svc2.yaml <<'YAML'
+service_name: "svc2"
+health_check:
+  url: "http://127.0.0.1:8002/health"
+  method: "GET"
+  timeout: 2
+  retry_count: 1
+process_match:
+  port: 8002
+  cmd_keyword: "mock_service"
+actions:
+  start_command: "SERVICE_NAME=svc2 python tests/mock_service.py --name svc2 --port 8002"
+  stop_signal: "SIGKILL"
+thresholds:
+  cpu_percent: 99
+  memory_percent: 99
+  gpu_memory_percent: 99
+  disk_free_percent_min: 1
+  error_burst_5m: 9999
+  active_tasks_max: 100
+YAML
+
+RUN cat > /app/config_test/svc3.yaml <<'YAML'
+service_name: "svc3"
+health_check:
+  url: "http://127.0.0.1:8003/health"
+  method: "GET"
+  timeout: 2
+  retry_count: 1
+process_match:
+  port: 8003
+  cmd_keyword: "mock_service"
+actions:
+  start_command: "SERVICE_NAME=svc3 python tests/mock_service.py --name svc3 --port 8003"
+  stop_signal: "SIGKILL"
+thresholds:
+  cpu_percent: 99
+  memory_percent: 99
+  gpu_memory_percent: 99
+  disk_free_percent_min: 1
+  error_burst_5m: 9999
+  active_tasks_max: 100
+YAML
+
+RUN cat > /app/config_test/svc4.yaml <<'YAML'
+service_name: "svc4"
+health_check:
+  url: "http://127.0.0.1:8004/health"
+  method: "GET"
+  timeout: 2
+  retry_count: 1
+process_match:
+  port: 8004
+  cmd_keyword: "mock_service"
+actions:
+  start_command: "SERVICE_NAME=svc4 python tests/mock_service.py --name svc4 --port 8004"
+  stop_signal: "SIGKILL"
+thresholds:
+  cpu_percent: 99
+  memory_percent: 99
+  gpu_memory_percent: 99
+  disk_free_percent_min: 1
+  error_burst_5m: 9999
+  active_tasks_max: 100
+YAML
+
+RUN cat > /app/config_test/svc5.yaml <<'YAML'
+service_name: "svc5"
+health_check:
+  url: "http://127.0.0.1:8005/health"
+  method: "GET"
+  timeout: 2
+  retry_count: 1
+process_match:
+  port: 8005
+  cmd_keyword: "mock_service"
+actions:
+  start_command: "SERVICE_NAME=svc5 python tests/mock_service.py --name svc5 --port 8005"
+  stop_signal: "SIGKILL"
+thresholds:
+  cpu_percent: 99
+  memory_percent: 99
+  gpu_memory_percent: 99
+  disk_free_percent_min: 1
+  error_burst_5m: 9999
+  active_tasks_max: 100
+YAML
+
+RUN cat > /app/run_test_env.sh <<'SH'
+#!/bin/sh
+set -e
+
+export AG_CONFIG_DIR=/app/config_test
+
+# start 5 mock services using tests/mock_service.py
+SERVICE_NAME=svc1 python tests/mock_service.py --name svc1 --port 8001 &
+SERVICE_NAME=svc2 python tests/mock_service.py --name svc2 --port 8002 &
+SERVICE_NAME=svc3 python tests/mock_service.py --name svc3 --port 8003 &
+SERVICE_NAME=svc4 python tests/mock_service.py --name svc4 --port 8004 &
+SERVICE_NAME=svc5 python tests/mock_service.py --name svc5 --port 8005 &
+
+sleep 2
+
+exec python -m src.main
+SH
+
+RUN chmod +x /app/run_test_env.sh
+
+ENV AG_CONFIG_DIR=/app/config_test
+
+CMD ["/app/run_test_env.sh"]

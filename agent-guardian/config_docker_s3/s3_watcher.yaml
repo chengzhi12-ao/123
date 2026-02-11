@@ -1,0 +1,21 @@
+service_name: "s3-watcher"
+health_check:
+  url: "http://127.0.0.1:18080/health"
+  method: "GET"
+  timeout: 2
+  retry_count: 1
+process_match:
+  cmd_keyword: "s3_watcher"
+actions:
+  start_command: "python s3_watcher.py"
+  stop_signal: "SIGKILL"
+  working_dir: "/app/service"
+thresholds:
+  cpu_percent: 99
+  memory_percent: 99
+  gpu_memory_percent: 99
+  disk_free_percent_min: 1
+  error_burst_5m: 9999
+  active_tasks_max: 0
+  busy_tolerance_per_task: 0.5
+  busy_tolerance_max: 6

@@ -1,0 +1,17 @@
+guardian:
+  log_level: INFO
+  grace_period_seconds: 1
+  http_timeout_seconds: 2
+  cooldown_seconds: 1
+  check_interval_seconds: 5
+notifier:
+  sqs:
+    enabled: false
+    queue_url: ""
+    region: ""
+metrics:
+  cloudwatch:
+    enabled: false
+    namespace: "MyClusterHealth"
+    metric_name: "ServerBadStatus"
+    region: ""

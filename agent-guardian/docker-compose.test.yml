@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  guardian-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: guardian-test
+    environment:
+      - AG_CONFIG_DIR=/app/config_test
+      - AG_LOG_LEVEL=DEBUG
+      - AG_EVIDENCE_DIR=/tmp/evidence
+    ports:
+      - "8001:8001"
+      - "8002:8002"
+      - "8003:8003"
+      - "8004:8004"
+      - "8005:8005"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8001/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  # Run tests after guardian-test is healthy
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    container_name: guardian-test-runner
+    depends_on:
+      guardian-test:
+        condition: service_healthy
+    environment:
+      - TEST_BASE_URL=http://guardian-test
+      - GUARDIAN_CHECK_INTERVAL=5
+      - MAX_WAIT=90
+    entrypoint: ["python", "-m", "pytest", "tests/test_logic.py", "-v", "--timeout=120"]
