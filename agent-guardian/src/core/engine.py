@@ -16,7 +16,7 @@ from src.core.scheduler import ServiceRuntime, ServiceStatus, run_limited
 from src.monitors.disk import get_disk_stat
 from src.monitors.log_watcher import LogWatcher
 from src.monitors.network import dns_resolve, http_health_check, ping
-from src.monitors.resource import get_gpu_stat, get_resource_stat
+from src.monitors.resource import get_gpu_stat, get_process_tree_usage, get_resource_stat
 from src.utils.notifier import Notifier
 
 
@@ -84,6 +84,9 @@ class MonitorEngine:
         self._log_watchers: dict[str, LogWatcher] = {
             s.name: LogWatcher(s.log_path) if s.log_path else LogWatcher("") for s in services
         }
+        self._proc_tree_prev_cpu_times: dict[str, dict[int, float]] = {s.name: {} for s in services}
+        self._proc_tree_prev_ts: dict[str, Optional[float]] = {s.name: None for s in services}
+        self._proc_tree_last_log_at: dict[str, float] = {s.name: 0.0 for s in services}
 
     async def tick(self) -> None:
         await run_limited(self._services, self._check_service, concurrency=5)
@@ -102,6 +105,8 @@ class MonitorEngine:
             rt.set_status(ServiceStatus.UNHEALTHY)
             await self._handle_unhealthy(svc, "process_missing", {"pid": None})
             return
+
+        self._maybe_log_process_tree(svc, pid, now)
 
         res = get_resource_stat()
         if res.cpu_percent >= float(svc.thresholds.get("cpu_percent", 95)):
@@ -221,6 +226,40 @@ class MonitorEngine:
         else:
             rt.set_status(ServiceStatus.RUNNING)
         rt.consecutive_failures = 0
+
+    def _maybe_log_process_tree(self, svc: ServiceConfig, pid: int, now: float) -> None:
+        enabled_env = (os.environ.get("AG_PROC_TREE_MONITOR") or "1").strip().lower()
+        if enabled_env not in ("1", "true", "yes", "on"):
+            return
+
+        interval_s = float(os.environ.get("AG_PROC_TREE_LOG_INTERVAL_SECONDS", "60") or 60)
+        if (now - float(self._proc_tree_last_log_at.get(svc.name, 0.0))) < interval_s:
+            return
+
+        prev_times = self._proc_tree_prev_cpu_times.get(svc.name) or {}
+        prev_ts = self._proc_tree_prev_ts.get(svc.name)
+        try:
+            usages, cur_times, cur_ts = get_process_tree_usage(pid, prev_cpu_times=prev_times, prev_ts=prev_ts)
+        except Exception:
+            return
+
+        self._proc_tree_prev_cpu_times[svc.name] = cur_times
+        self._proc_tree_prev_ts[svc.name] = cur_ts
+        self._proc_tree_last_log_at[svc.name] = now
+
+        top = usages[:8]
+        summary = [
+            {
+                "pid": u.pid,
+                "ppid": u.ppid,
+                "name": u.name,
+                "cpu_percent": (round(u.cpu_percent, 2) if isinstance(u.cpu_percent, (int, float)) else None),
+                "rss_mb": (round(u.rss_mb, 1) if isinstance(u.rss_mb, (int, float)) else None),
+                "gpu_mem_mb": u.gpu_mem_mb,
+            }
+            for u in top
+        ]
+        logger.info("proc_tree_usage: {} root_pid={} items={} top={}", svc.name, pid, len(usages), summary)
 
     def _resolve_pid(self, svc: ServiceConfig) -> Optional[int]:
         if svc.process_port is not None:

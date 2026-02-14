@@ -16,20 +16,19 @@ pip install -r requirements.txt
 Service config schema (per service YAML):
 
 ```yaml
-service_name: "lightrag"
+service_name: "s3_watcher"
 
 health_check:
-  url: "http://127.0.0.1:8000/health"
+  url: "http://127.0.0.1:18080/health"
   method: "GET"
   timeout: 10
   retry_count: 3
 
 process_match:
-  port: 8000
-  cmd_keyword: "lightrag"
+  cmd_keyword: "s3_watcher"
 
 actions:
-  start_command: "python main.py"
+  start_command: "s3_watcher"
   stop_signal: "SIGKILL"
 
 thresholds:
@@ -43,7 +42,7 @@ thresholds:
 3. Run
 
 ```bash
-set AG_CONFIG_DIR=%CD%\config
+export AG_CONFIG_DIR=$PWD/config
 python -m src.main
 ```
 
@@ -62,9 +61,15 @@ Environment:
 
 - `DOCSVC_CMD_KEYWORDS=document_service`
 - `DOCSVC_IO_WINDOW_SECONDS=600`
+- `DOCSVC_SERVICE_NAME=document_service`
 
 Guardian env:
 
 - `AG_CONFIG_DIR=/path/to/config`
 - `AG_EVIDENCE_DIR=./evidence`
 - `AG_GPU_RESET_CMD=nvidia-smi --gpu-reset`
+
+Service allowlist:
+
+- By default, only `s3_watcher` and `text_extraction` are loaded from `config/`.
+- Override via `AG_SERVICE_ALLOWLIST=s3_watcher,text_extraction`.

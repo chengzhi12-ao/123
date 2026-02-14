@@ -30,7 +30,7 @@
 响应 **必须** 包含以下字段：
 
 - **`status`**：字符串，固定为 `"healthy"` 或 `"unhealthy"`。
-- **`service`**：字符串，当前服务名称（如 `lightrag`）。
+- **`service`**：字符串，当前服务名称（如 `s3_watcher`）。
 - **`active_tasks`**：整数，必填。当前服务正在处理的并发请求/任务数量。
 
 ### 3.1 推荐字段（可选）
@@ -212,7 +212,7 @@ app.get('/health', (req, res) => {
 ```json
 {
   "status": "healthy",
-  "service": "lightrag",
+  "service": "s3_watcher",
   "active_tasks": 3
 }
 ```
@@ -222,7 +222,7 @@ app.get('/health', (req, res) => {
 ```json
 {
   "status": "unhealthy",
-  "service": "lightrag",
+  "service": "s3_watcher",
   "active_tasks": 7,
   "reason": "dependency_timeout"
 }

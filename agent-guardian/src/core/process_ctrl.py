@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import shlex
 import shutil
@@ -12,6 +13,8 @@ from typing import Iterable, Optional
 
 import psutil
 from loguru import logger
+
+from src.monitors.resource import get_process_tree_usage
 
 
 @dataclass
@@ -71,6 +74,13 @@ class ProcessController:
                 "memory_info": p.memory_info()._asdict() if hasattr(p, "memory_info") else None,
             }
             (prefix.with_suffix(".proc.txt")).write_text(str(info), encoding="utf-8")
+        except Exception:
+            pass
+
+        try:
+            usages, _, _ = get_process_tree_usage(pid, include_root=True)
+            payload = [u.__dict__ for u in usages]
+            (prefix.with_suffix(".proc_tree.json")).write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:
             pass
 

@@ -8,9 +8,9 @@ Supports:
 - Standard Health API contract matching the Guardian spec.
 
 Usage:
-    python tests/mock_service.py --name deepsearch --port 8001
+    python tests/mock_service.py --name s3_watcher --port 8001
     # or via env:
-    SERVICE_NAME=deepsearch PORT=8001 python tests/mock_service.py
+    SERVICE_NAME=s3_watcher PORT=8001 python tests/mock_service.py
 """
 from __future__ import annotations
 

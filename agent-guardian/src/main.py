@@ -46,17 +46,27 @@ def _load_configs(config_dir: str) -> tuple[GuardianSettings, Notifier, CloudWat
     )
 
     services: list[ServiceConfig] = []
+    allowlist_env = (os.environ.get("AG_SERVICE_ALLOWLIST") or "").strip()
+    if allowlist_env:
+        allowlist = {x.strip() for x in allowlist_env.split(",") if x.strip()}
+    else:
+        allowlist = {"s3_watcher", "text_extraction"}
     for fn in os.listdir(config_dir):
         if not fn.endswith(".yaml") or fn == "global.yaml":
             continue
         cfg = _load_yaml(os.path.join(config_dir, fn))
+        svc_name = str(cfg.get("service_name") or "").strip()
+        if not svc_name:
+            continue
+        if svc_name and svc_name not in allowlist:
+            continue
         t = cfg.get("thresholds", {})
         hc = cfg.get("health_check", {})
         pm = cfg.get("process_match", {})
         ac = cfg.get("actions", {})
         services.append(
             ServiceConfig(
-                name=str(cfg.get("service_name")),
+                name=svc_name,
                 health_url=str(hc.get("url")),
                 health_method=str(hc.get("method", "GET")),
                 health_timeout_seconds=float(hc.get("timeout", settings.http_timeout_seconds)),

@@ -1,4 +1,4 @@
-service_name: "s3-watcher"
+service_name: "s3_watcher"
 health_check:
   url: "http://127.0.0.1:18080/health"
   method: "GET"
@@ -7,7 +7,7 @@ health_check:
 process_match:
   cmd_keyword: "s3_watcher"
 actions:
-  start_command: "python s3_watcher.py"
+  start_command: "s3_watcher"
   stop_signal: "SIGKILL"
   working_dir: "/app/service"
 thresholds:

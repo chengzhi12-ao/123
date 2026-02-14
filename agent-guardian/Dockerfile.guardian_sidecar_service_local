@@ -17,6 +17,8 @@ COPY --from=service / /app/service
 
 RUN if [ -f /app/service/requirements.txt ]; then pip install --no-cache-dir -r /app/service/requirements.txt; else echo "missing /app/service/requirements.txt (skip)"; fi
 
+RUN if [ -f /app/service/pyproject.toml ] || [ -f /app/service/setup.py ]; then pip install --no-cache-dir /app/service; else echo "missing pyproject.toml/setup.py (skip service install)"; fi
+
 COPY run_guardian_sidecar_service_local.sh /app/run_guardian_sidecar_service_local.sh
 COPY run_monitored_service.sh /app/run_monitored_service.sh
 RUN chmod +x /app/run_guardian_sidecar_service_local.sh /app/run_monitored_service.sh

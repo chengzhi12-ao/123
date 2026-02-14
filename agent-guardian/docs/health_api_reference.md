@@ -16,7 +16,7 @@ Host: <service_host>:<service_port>
 ```json
 {
   "status": "healthy",
-  "service": "deepsearch",
+  "service": "s3_watcher",
   "active_tasks": 3,
   "vram_used_mb": 4096
 }
@@ -36,7 +36,7 @@ Host: <service_host>:<service_port>
 ```json
 {
   "status": "unhealthy",
-  "service": "deepsearch",
+  "service": "s3_watcher",
   "active_tasks": 5,
   "vram_used_mb": 8192
 }
@@ -61,9 +61,9 @@ Guardian 收到 500 或超时时的处理流程：
 
 ---
 
-## 3. 五个服务接入示例
+## 3. 服务接入示例
 
-### 3.1 lightrag (FastAPI)
+### 3.1 text_extraction (Python Web)
 
 ```python
 from fastapi import FastAPI
@@ -76,57 +76,25 @@ _active = 0  # 全局计数器，由业务逻辑 inc/dec
 def health():
     return JSONResponse(status_code=200, content={
         "status": "healthy",
-        "service": "lightrag",
+        "service": "text_extraction",
         "active_tasks": _active,
     })
 ```
 
-### 3.2 deepsearch (Flask)
-
-```python
-from flask import Flask, jsonify
-
-app = Flask(__name__)
-_active = 0
-
-@app.route("/health")
-def health():
-    return jsonify(status="healthy", service="deepsearch", active_tasks=_active, vram_used_mb=get_vram())
-```
-
-### 3.3 text_extraction (Express.js)
-
-```javascript
-app.get('/health', (req, res) => {
-  res.json({
-    status: 'healthy',
-    service: 'text_extraction',
-    active_tasks: activeTaskCounter,
-  });
-});
-```
-
-### 3.4 document_service (非 HTTP 服务)
+### 3.2 s3_watcher (非 HTTP 服务)
 
 该服务无法直接提供 HTTP API，需使用 **Sidecar 模式**：
 
 - Guardian 项目已提供 `src/sidecars/doc_svc_health.py`
-- Sidecar 通过 `psutil` 监测 document_service 主进程的 IO 读写频率
+- Sidecar 通过 `psutil` 监测 s3_watcher 主进程的 IO 读写频率
 - 对外暴露标准 `/health` 接口供 Guardian 调用
 
 启动方式：
 ```bash
-DOCSVC_CMD_KEYWORDS=document_service \
+DOCSVC_CMD_KEYWORDS=s3_watcher \
 DOCSVC_IO_WINDOW_SECONDS=600 \
+DOCSVC_SERVICE_NAME=s3_watcher \
 uvicorn src.sidecars.doc_svc_health:app --port 9100
-```
-
-### 3.5 aap_util
-
-```python
-@app.get("/health")
-def health():
-    return {"status": "healthy", "service": "aap_util", "active_tasks": len(running_jobs)}
 ```
 
 ---

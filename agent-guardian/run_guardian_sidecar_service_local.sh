@@ -28,9 +28,9 @@ export PROCESS_CMD_KEYWORD="${PROCESS_CMD_KEYWORD:-}"
 
 if [ -z "$SERVICE_START_COMMAND" ]; then
   if [ "$SERVICE_PROFILE" = "text" ]; then
-    SERVICE_START_COMMAND="python text_extraction_service.py"
+    SERVICE_START_COMMAND="text_extraction"
   else
-    SERVICE_START_COMMAND="python s3_watcher.py"
+    SERVICE_START_COMMAND="s3_watcher"
   fi
   export SERVICE_START_COMMAND
 fi
@@ -46,17 +46,17 @@ fi
 
 if [ -z "${DOCSVC_SERVICE_NAME:-}" ]; then
   if [ "$SERVICE_PROFILE" = "text" ]; then
-    export DOCSVC_SERVICE_NAME="text-extraction"
+    export DOCSVC_SERVICE_NAME="text_extraction"
   else
-    export DOCSVC_SERVICE_NAME="s3-watcher"
+    export DOCSVC_SERVICE_NAME="s3_watcher"
   fi
 fi
 
 if [ -z "${DOCSVC_CMD_KEYWORDS:-}" ]; then
   if [ "$SERVICE_PROFILE" = "text" ]; then
-    export DOCSVC_CMD_KEYWORDS="text_extraction_service.py"
+    export DOCSVC_CMD_KEYWORDS="text_extraction"
   else
-    export DOCSVC_CMD_KEYWORDS="s3_watcher.py"
+    export DOCSVC_CMD_KEYWORDS="s3_watcher"
   fi
 fi
 

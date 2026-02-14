@@ -1,19 +1,19 @@
-service_name: "aap_util"
+service_name: "text_extraction"
 health_check:
-  url: "http://127.0.0.1:8080/health"
+  url: "http://127.0.0.1:18080/health"
   method: "GET"
   timeout: 10
   retry_count: 3
 process_match:
-  port: 8080
-  cmd_keyword: ""
+  cmd_keyword: "text_extraction"
 actions:
-  start_command: ""
+  start_command: "text_extraction"
   stop_signal: "SIGKILL"
   working_dir: "."
 thresholds:
   cpu_percent: 95
   memory_percent: 90
+  gpu_memory_percent: 95
   disk_free_percent_min: 5
   error_burst_5m: 50
   active_tasks_max: 0
